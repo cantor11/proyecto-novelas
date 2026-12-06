@@ -9,15 +9,16 @@ include "globals.mzn";
 
 % --- 1. Parametros de entrada ---
 enum ACTORES;
+array[ACTORES, int] of int: Escenas;
 array[int] of int: Duracion;
+array[int, 1..2] of int: Disponibilidad;
+array[int, 1..2] of ACTORES: Evitar;
+
+% --- Constantes derivadas ---
 
 int: M = length(Duracion);
 set of int: ESCENAS = 1..M;
 set of int: POSICIONES = 1..M;
-
-array[ACTORES, 1..M+1] of int: Escenas;
-array[int, 1..2] of int: Disponibilidad;
-array[int, 1..2] of ACTORES: Evitar;
 
 int: num_filas_disp   = length(Disponibilidad) div 2;
 int: num_pares_evitar = length(Evitar) div 2;
