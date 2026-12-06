@@ -9,8 +9,8 @@ include "globals.mzn";
 
 % --- 1. Parametros de entrada ---
 enum ACTORES;
-array[int] of int: Duracion;
 array[ACTORES, int] of int: Escenas;
+array[int] of int: Duracion;
 
 % --- Constantes derivadas ---
 int: M = length(Duracion);
@@ -107,12 +107,6 @@ int: max_tiempo_global = max(dur_max_actor);
 % Máximo tiempo de espera posible
 int: max_espera_global = max([dur_max_actor[a] - dur_min_actor[a] | a in ACTORES]);
 
-% Escenas sin actores
-array[int] of ESCENAS: escenas_vacias = [
-    e | e in ESCENAS where forall(a in ACTORES)(Escenas[a, e] == 0)
-];
-% Número de escenas vacias
-int: q_vacias = length(escenas_vacias);
 
 % Sumas prefijas minimas de escenas ajenas por actor (para R4)
 array[ACTORES, ESCENAS] of int: rango_ajena = array2d(ACTORES, ESCENAS, [
@@ -204,7 +198,7 @@ constraint forall(a in ACTORES where num_esc_actor[a] > 0)(
 constraint Costo = sum(a in ACTORES)(costo_actor[a] * tiempo[a]);
 
 
-% --- 7. Restricciones redundantes (R1 - R4) ---
+% --- 6. Restricciones redundantes (R1 - R4) ---
 % R1: Descomposicion lineal de espera sobre escenas ajenas intermedias
 constraint Costo = costo_fijo + sum(a in ACTORES)(costo_actor[a] * espera[a]);
 constraint forall(a in ACTORES where num_esc_actor[a] > 0)(
@@ -227,7 +221,7 @@ constraint forall(a in ACTORES where num_esc_actor[a] > 0)(
     else true endif
 );
 
-% --- 8. Estrategia de busqueda ---
+% --- 7. Estrategia de busqueda ---
 array[POSICIONES] of var 1..M: OrdenRango = [
     rango_peso_esc[Orden[k]] | k in POSICIONES
 ];
@@ -247,7 +241,7 @@ array[POSICIONES] of var 1..M: OrdenRangoExt = [
 solve :: int_search(OrdenRangoExt, input_order, indomain_min, complete)
     minimize Costo;
 
-% --- 9. Salida ---
+% --- 8. Salida ---
 output
     [
         show(Orden[k]) ++ if k < M then " " else " " ++ show(Costo) ++ "\n" endif
