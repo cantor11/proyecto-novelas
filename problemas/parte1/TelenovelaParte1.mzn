@@ -203,25 +203,6 @@ constraint forall(a in ACTORES where num_esc_actor[a] > 0)(
 % Funcion objetivo: costo salarial total
 constraint Costo = sum(a in ACTORES)(costo_actor[a] * tiempo[a]);
 
-% --- 6. Eliminacion de simetrias (S1, S2, S3) ---
-% S3: Escenas vacias fijadas en prefijo
-constraint forall(j in 1..q_vacias)(
-    Orden[j] = escenas_vacias[j]
-);
-
-% S1: Ruptura de inversion temporal sobre escenas activas
-constraint if M - q_vacias >= 2 then
-    Orden[q_vacias + 1] < Orden[M]
-else true endif;
-
-% S2: Orden canonico entre escenas gemelas
-constraint forall(e1, e2 in ESCENAS where
-    e1 < e2 /\
-    Duracion[e1] == Duracion[e2] /\
-    forall(a in ACTORES)(Escenas[a, e1] == Escenas[a, e2])
-)(
-    Pos[e1] < Pos[e2]
-);
 
 % --- 7. Restricciones redundantes (R1 - R4) ---
 % R1: Descomposicion lineal de espera sobre escenas ajenas intermedias
