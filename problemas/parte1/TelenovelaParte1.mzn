@@ -10,12 +10,14 @@ include "globals.mzn";
 % --- 1. Parametros de entrada ---
 enum ACTORES;
 array[int] of int: Duracion;
+array[ACTORES, int] of int: Escenas;
 
+% --- Constantes derivadas ---
 int: M = length(Duracion);
 set of int: ESCENAS = 1..M;
 set of int: POSICIONES = 1..M;
 
-array[ACTORES, 1..M+1] of int: Escenas;
+
 
 % --- 2. Validacion de parametros ---
 constraint assert(M >= 1,
@@ -36,6 +38,7 @@ constraint assert(
 );
 
 % --- 3. Parametros derivados y cotas ---
+% Duración total de todas las escenas
 int: D_total = sum(e in ESCENAS)(Duracion[e]);
 
 % Duraciones ordenadas ascendentemente por conteo de rango
@@ -45,42 +48,70 @@ array[ESCENAS] of 1..M: rango_dur = [
     )(1)
     | e in ESCENAS
 ];
+
+%Duraciones ordenadas
 array[1..M] of int: dur_ord = [
     sum(e in ESCENAS where rango_dur[e] == k)(Duracion[e]) | k in 1..M
 ];
 
+%Costo por unidad de tiempo de cada actor
 array[ACTORES] of int: costo_actor = [Escenas[a, M+1] | a in ACTORES];
+
+%Número de escenas en la que aparece cada actor
 array[ACTORES] of int: num_esc_actor = [
     sum(e in ESCENAS)(Escenas[a, e]) | a in ACTORES
 ];
+
+% --- Cotas del tiempo de actor en set ---
+
+% Tiempo mínimo que se le debe pagar a cada actor
 array[ACTORES] of int: dur_min_actor = [
     sum(e in ESCENAS where Escenas[a, e] == 1)(Duracion[e]) | a in ACTORES
 ];
+
+%Tiempo máximo en set:
+% Si un actor tiene escenas = Duración total
+% Sino = 0
 array[ACTORES] of int: dur_max_actor = [
     if num_esc_actor[a] > 0 then D_total else 0 endif | a in ACTORES
 ];
 
+% --- Cotas del costo total ---
+
+%Costo mínimo
 int: costo_fijo = sum(a in ACTORES)(costo_actor[a] * dur_min_actor[a]);
+%Costo máximo
 int: costo_max  = sum(a in ACTORES)(costo_actor[a] * dur_max_actor[a]);
 
+
+% --- Cotas de planeación de escenas ---
+
+% Primera escena más tarde posible
 int: max_primera_global = max([
     if num_esc_actor[a] > 0 then M - num_esc_actor[a] + 1 else 1 endif | a in ACTORES
 ]);
+
+% ültima escena más temprano posible
 int: min_ultima_global = min([
     if num_esc_actor[a] > 0 then num_esc_actor[a] else 1 endif | a in ACTORES
 ]);
+%Tiempo más tarde posible de primera escena
 int: max_ini_global = max([
     if num_esc_actor[a] > 0 then D_total - dur_min_actor[a] else 0 endif | a in ACTORES
 ]);
+%Tiempo más temprano de última escena
 int: min_fin_global    = min(dur_min_actor);
 int: min_tiempo_global = min(dur_min_actor);
+% Tiempo máximo de última escena
 int: max_tiempo_global = max(dur_max_actor);
+% Máximo tiempo de espera posible
 int: max_espera_global = max([dur_max_actor[a] - dur_min_actor[a] | a in ACTORES]);
 
 % Escenas sin actores
 array[int] of ESCENAS: escenas_vacias = [
     e | e in ESCENAS where forall(a in ACTORES)(Escenas[a, e] == 0)
 ];
+% Número de escenas vacias
 int: q_vacias = length(escenas_vacias);
 
 % Sumas prefijas minimas de escenas ajenas por actor (para R4)
@@ -93,6 +124,8 @@ array[ACTORES, ESCENAS] of int: rango_ajena = array2d(ACTORES, ESCENAS, [
     else 0 endif
     | a in ACTORES, e in ESCENAS
 ]);
+
+%Duración de ranking de escenas ajenas
 array[ACTORES, 0..M] of int: pref_min_ajenas = array2d(ACTORES, 0..M, [
     sum(e in ESCENAS where Escenas[a, e] == 0 /\ rango_ajena[a, e] <= q)(Duracion[e])
     | a in ACTORES, q in 0..M
@@ -124,11 +157,13 @@ array[ACTORES] of var 0..max_espera_global:  espera;
 
 var costo_fijo..costo_max: Costo;
 
+%Acotamiento de dominio de acumulado de duración
 constraint forall(k in POSICIONES)(
     Acum[k] >= sum(j in 1..k)(dur_ord[j]) /\
     Acum[k] <= sum(j in M-k+1..M)(dur_ord[j])
 );
 
+% Acotamiento inicial de dominios por cada actor
 constraint forall(a in ACTORES)(
     if num_esc_actor[a] > 0 then
         primera[a] <= M - num_esc_actor[a] + 1 /\
