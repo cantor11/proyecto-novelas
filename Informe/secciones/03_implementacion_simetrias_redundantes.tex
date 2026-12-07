@@ -1,5 +1,5 @@
 % !TEX root = ../main.tex
-\section{Implementación: Adherencia a Fundamentos, Simetrías y Redundantes}
+\section{Implementación: Simetrías y Restricciones Redundantes}
 \label{sec:implementacion}
 
 Los modelos de Parte 1 (\nolinkurl{problemas/parte1/}) y Parte 2 (\nolinkurl{problemas/parte2/}) implementan $\mathcal{P}_1$ y $\mathcal{P}_2$ de forma paramétrica, validando con \texttt{assert} que $M \ge 1$, $|A| \ge 1$, $d_e > 0$, $p_{a,e} \in \{0,1\}$, $c_a \ge 0$, $Disp_a \ge 0$, cobertura biyectiva sobre actores en la tabla de disponibilidad, pares irreflexivos en conflictos y $D^{\min}_a \le Disp_a$. Adicionalmente, ambos modelos implementan restricciones redundante para asistir al proceso de poda durante la búsqueda de la solución:
@@ -54,9 +54,9 @@ Debido a que la diferencia $tiempo_a = Acum_{ultima_a} - Acum_{primera_a - 1}$ p
 
 Adicionalmente, en el modelo implementado en la parte 2 se incluyen restricciones para la eliminación de las simetrías del problema.\\
 
-Se identifican tres familias de simetrías sobre $\mathfrak{S}_M$ que dejan invariantes $C_1$--$C_5$, $Costo$ y $TC$:
+Se identifican tres familias de simetrías sobre el problema que dejan invariantes $C_1$--$C_5$, $Costo$ y $TC$:
 \begin{enumerate}
-    \item \textbf{Escenas sin actores en prefijo ($S_3$):} Sea $E_{\emptyset} = \{e \in E \mid \forall a \in A,\; p_{a,e} = 0\}$ el conjunto ordenado $e^{(0)}_1 < \dots < e^{(0)}_q$ de escenas vacías (p.\ ej., escena $1$ en \texttt{Trivial1}; escenas $2$ y $7$ en \texttt{Instancia01\_P1}). Intercalar una escena $e_0 \in E_{\emptyset}$ dentro de $[primera_a, ultima_a]$ solo añade $+d_{e_0}$ de espera innecesaria; en cambio, situar $E_{\emptyset}$ fuera de todos los intervalos actorales (en prefijo o sufijo, en cualquiera de sus $q!$ órdenes) traslada cada $[ini_a, fin_a]$ por una misma constante $\delta$, conservando $tiempo_a = fin_a - ini_a$ y $solape_p$. Se fijan en prefijo:
+    \item \textbf{Escenas sin actores en prefijo ($S_3$):} Sea $E_{\emptyset} = \{e \in E \mid \forall a \in A,\; p_{a,e} = 0\}$ el conjunto ordenado $e^{(0)}_1 < \dots < e^{(0)}_q$ de escenas vacías, es decir, dónde no aparece actor alguno, (p.\ ej., escena $1$ en \texttt{Trivial1}; escenas $2$ y $7$ en \texttt{Instancia01\_P1}). Intercalar una escena $e_0 \in E_{\emptyset}$ dentro de $[primera_a, ultima_a]$ solo añade $+d_{e_0}$ de espera innecesaria; en cambio, situar $E_{\emptyset}$ fuera de todos los intervalos actorales (en prefijo o sufijo, en cualquiera de sus $q!$ órdenes) traslada cada $[ini_a, fin_a]$ por una misma constante $\delta$, conservando $tiempo_a = fin_a - ini_a$ y $solape_p$ lo que produce multiplicidad de soluciones. Se seleccionó fijarlas en prefijo:
     \begin{equation}
         \forall j \in \{1, \dots, q\}: \quad Orden_j = e^{(0)}_j
         \label{eq:s3_vacias}
@@ -69,14 +69,15 @@ Se identifican tres familias de simetrías sobre $\mathfrak{S}_M$ que dejan inva
         \label{eq:s1_inversion}
     \end{equation}
 
-    \item \textbf{Escenas gemelas ($S_2$):} Dos escenas $e_1 < e_2$ con igual elenco ($\forall a,\; p_{a,e_1} = p_{a,e_2}$) e igual duración ($d_{e_1} = d_{e_2}$, condición necesaria porque si $d_{e_1} \neq d_{e_2}$ su intercambio dentro de la espera de un tercer actor alteraría la estadía de este) son intercambiables (escenas $3, 4$ en \texttt{Trivial1} y \texttt{Trivial2}):
+    \item \textbf{Escenas gemelas ($S_2$):} Dos escenas $e_1 < e_2$ con igual elenco ($\forall a,\; p_{a,e_1} = p_{a,e_2}$) e igual duración ($d_{e_1} = d_{e_2}$, condición necesaria porque si $d_{e_1} \neq d_{e_2}$ su intercambio dentro de la espera de un tercer actor alteraría la estadía de este) son intercambiables (escenas $3, 4$ en \texttt{Trivial1} y \texttt{Trivial2}), por lo que se impone un orden:
     \begin{equation}
         \forall e_1 < e_2 \in E \text{ con } d_{e_1} = d_{e_2} \land (\forall a \in A,\; p_{a,e_1} = p_{a,e_2}): \quad Pos_{e_1} < Pos_{e_2}
         \label{eq:s2_gemelas}
     \end{equation}
 \end{enumerate}
 
-\paragraph{Recuperación algebraica de las soluciones eliminadas.}
+\textbf{Recuperación algebraica de las soluciones eliminadas:}\\
+
 Dada la solución óptima canónica $\pi^*$ bajo $S_1 \land S_2 \land S_3$ y las clases de equivalencia de escenas gemelas $G_1, \dots, G_r$ sobre $E \setminus E_{\emptyset}$, toda la órbita de soluciones óptimas descartadas se reconstruye sin re-ejecutar el solver en tres pasos:
 \begin{enumerate}
     \item \emph{Permutación de gemelas ($S_2$):} Aplicar las $\prod_{\ell=1}^r |G_\ell|!$ permutaciones internas de cada clase $G_\ell$ (p.\ ej., transponer las escenas $3$ y $4$ transforma $(3, 4, 6, 2, 1, 5)$ en $(4, 3, 6, 2, 1, 5)$ sobre \texttt{Trivial2}, y lleva $(1, 3, 4, 2, 6, 5)$ a $(1, 4, 3, 2, 6, 5)$ sobre \texttt{Trivial1}).

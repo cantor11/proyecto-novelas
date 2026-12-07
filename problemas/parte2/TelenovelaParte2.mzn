@@ -185,6 +185,8 @@ var costo_fijo..costo_max: Costo;
 var tc_min..tc_max: TiempoCompartido;
 var (peso_lex_costo * costo_fijo + tc_min)..(peso_lex_costo * costo_max + tc_max): ObjetivoLex;
 
+
+% --- Ajuste adicional de dominios ---
 constraint forall(k in POSICIONES)(
     Acum[k] >= sum(j in 1..k)(dur_ord[j]) /\
     Acum[k] <= sum(j in M-k+1..M)(dur_ord[j])
