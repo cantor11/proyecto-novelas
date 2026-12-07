@@ -12,10 +12,29 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 
+
+
 RAIZ_PROYECTO = Path(__file__).resolve().parent.parent
 MODELO_PARTE1 = RAIZ_PROYECTO / "problemas" / "parte1" / "TelenovelaParte1.mzn"
 MODELO_PARTE2 = RAIZ_PROYECTO / "problemas" / "parte2" / "TelenovelaParte2.mzn"
 
+import shutil, os
+
+def encontrar_minizinc() -> str:
+    exe = shutil.which("minizinc")
+    if exe:
+        return exe
+    candidatos = [
+        Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "MiniZinc" / "minizinc.exe",
+        Path(os.environ.get("LOCALAPPDATA", "")) / "Programs" / "MiniZinc" / "minizinc.exe",
+    ]
+    for c in candidatos:
+        if c.is_file():
+            return str(c)
+    raise FileNotFoundError(
+        "No se encontro minizinc.exe. Agregue la carpeta de MiniZinc al PATH "
+        "o ajuste encontrar_minizinc()."
+    )
 
 def limpiar_comentarios_dzn(texto: str) -> str:
     """Elimina comentarios de linea (%) preservando saltos de linea."""
@@ -28,9 +47,18 @@ def limpiar_comentarios_dzn(texto: str) -> str:
     return "\n".join(lineas)
 
 
+def leer_texto_robusto(ruta: Path) -> str:
+    datos = ruta.read_bytes()
+    for enc in ("utf-8-sig", "utf-16", "cp1252"):
+        try:
+            return datos.decode(enc)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError(f"No se pudo decodificar {ruta} (¿codificación desconocida?)")
+
 def parsear_archivo_dzn(ruta_dzn: Path) -> Dict[str, Any]:
     """Parsea un archivo .dzn normalizado de Parte 1 o Parte 2."""
-    crudo = ruta_dzn.read_text(encoding="utf-8")
+    crudo = leer_texto_robusto(ruta_dzn).replace("\r\n", "\n").replace("\r", "\n")
     limpio = limpiar_comentarios_dzn(crudo)
 
     m_act = re.search(r"ACTORES\s*=\s*\{([^}]*)\}\s*;", limpio, re.DOTALL)
@@ -346,7 +374,7 @@ def ejecutar_minizinc(
             ruta_mzn_efectiva = ruta_modelo_tmp
 
         cmd = [
-            "minizinc",
+            encontrar_minizinc(),
             "--solver",
             solver,
             "--statistics",
@@ -844,7 +872,9 @@ def lanzar_interfaz_grafica(ruta_inicial: Optional[Path] = None) -> None:
             estado_actual["resultado"] = res
             actualizar_vistas(res)
         except Exception as exc:
-            messagebox.showerror("Error en ejecucion", str(exc))
+            traceback.print_exc()
+            messagebox.showerror("Error en ejecucion", f"{type(exc).__name__}: {exc}")
+
         finally:
             raiz.config(cursor="")
 
@@ -881,6 +911,7 @@ def lanzar_interfaz_grafica(ruta_inicial: Optional[Path] = None) -> None:
         al_seleccionar_combo()
 
     raiz.mainloop()
+
 
 
 def main() -> int:
