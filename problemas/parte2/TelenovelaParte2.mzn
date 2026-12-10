@@ -9,15 +9,16 @@ include "globals.mzn";
 
 % --- 1. Parametros de entrada ---
 enum ACTORES;
+array[ACTORES, int] of int: Escenas;
 array[int] of int: Duracion;
+array[int, 1..2] of int: Disponibilidad;
+array[int, 1..2] of ACTORES: Evitar;
+
+% --- Constantes derivadas ---
 
 int: M = length(Duracion);
 set of int: ESCENAS = 1..M;
 set of int: POSICIONES = 1..M;
-
-array[ACTORES, 1..M+1] of int: Escenas;
-array[int, 1..2] of int: Disponibilidad;
-array[int, 1..2] of ACTORES: Evitar;
 
 int: num_filas_disp   = length(Disponibilidad) div 2;
 int: num_pares_evitar = length(Evitar) div 2;
@@ -184,6 +185,8 @@ var costo_fijo..costo_max: Costo;
 var tc_min..tc_max: TiempoCompartido;
 var (peso_lex_costo * costo_fijo + tc_min)..(peso_lex_costo * costo_max + tc_max): ObjetivoLex;
 
+
+% --- Ajuste adicional de dominios ---
 constraint forall(k in POSICIONES)(
     Acum[k] >= sum(j in 1..k)(dur_ord[j]) /\
     Acum[k] <= sum(j in M-k+1..M)(dur_ord[j])

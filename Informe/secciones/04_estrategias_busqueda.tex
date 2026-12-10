@@ -2,7 +2,7 @@
 \section{La Búsqueda: Diseño y Sustentación de Estrategias}
 \label{sec:busqueda}
 
-El espacio de permutaciones crece como $|\mathfrak{S}_M| = M!$ ($20! \approx 2{,}43 \times 10^{18}$ en ``Desenfreno de Pasiones''). Bajo el esquema \emph{Branch-and-Bound} sobre dominios finitos (Capítulo 8 de Apt), cada nodo interno divide el subproblema imponiendo $x = v$ frente a $x \neq v$ en asignación puntual (o $x \le \lfloor(l+u)/2\rfloor$ frente a $x > \lfloor(l+u)/2\rfloor$ en bisección de intervalo), propagando restricciones hasta punto fijo; al hallar una hoja factible incumbente, inyecta dinámicamente el corte de mejora estricta:
+El espacio de permutaciones crece como $M!$ ($20! \approx 2{,}43 \times 10^{18}$ en ``Desenfreno de Pasiones''). Bajo el esquema \emph{Branch-and-Bound} sobre dominios finitos, cada nodo interno divide el subproblema imponiendo $x = v$ frente a $x \neq v$ en asignación puntual (o $x \le \lfloor(l+u)/2\rfloor$ frente a $x > \lfloor(l+u)/2\rfloor$ en bisección de intervalo), propagando restricciones hasta punto fijo; al hallar una hoja factible incumbente, inyecta dinámicamente el corte de mejora estricta:
 \begin{equation}
     Costo \le Costo_{\text{inc}} - 1 \quad (\text{en } \mathcal{P}_1), \qquad
     ObjetivoLex \le ObjetivoLex_{\text{inc}} - 1 \quad (\text{en } \mathcal{P}_2)
